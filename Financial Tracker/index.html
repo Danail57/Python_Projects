@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lease Simulator / Симулация на лизинг</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <!-- Горна лента за смяна на валута и език -->
+    <div class="top-bar">
+        <div class="exchange-info" id="exchange-rate-info">Курс: 1 € = 1.08 $</div>
+        <div class="toggles">
+            <div class="toggle-group">
+                <button type="button" class="toggle-btn active" data-currency="EUR">€ EUR</button>
+                <button type="button" class="toggle-btn" data-currency="USD">$ USD</button>
+            </div>
+            <div class="toggle-group">
+                <button type="button" class="toggle-btn active" data-lang="bg">BG</button>
+                <button type="button" class="toggle-btn" data-lang="en">EN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Предсказващо съобщение за времето на изплащане -->
+    <div class="prediction-box" id="prediction-box">
+        <span class="prediction-icon">💡</span>
+        <span id="prediction-text">Изчисляване на прогнозата...</span>
+    </div>
+
+    <!-- Горна секция с ключови стойности -->
+    <div class="summary-grid">
+        <div class="summary-item">
+            <div class="summary-value" id="display-price">€8,680</div>
+            <div class="summary-label" data-i18n="carPrice">Цена на автомобила</div>
+        </div>
+        <div class="summary-item border-sides">
+            <div class="summary-value" id="display-rate">6%</div>
+            <div class="summary-label" data-i18n="annualRate">Годишна лихва</div>
+        </div>
+        <div class="summary-item">
+            <div class="summary-value" id="display-remaining">€0</div>
+            <div class="summary-label" id="display-remaining-label">Оставащ дълг след 5 г.</div>
+        </div>
+    </div>
+
+    <!-- Графика -->
+    <div class="chart-wrapper">
+        <div class="y-axis-title" data-i18n="remainingDebt">Оставащ дълг</div>
+        <div class="canvas-container">
+            <canvas id="leaseChart"></canvas>
+        </div>
+        <div class="x-axis-title" data-i18n="yearsFromToday">Години от днес</div>
+    </div>
+
+    <!-- Секция с плъзгачи и полета за ръчно въвеждане -->
+    <div class="controls-section">
+        <h2 data-i18n="adjustParams">Коригирайте параметрите на лизинга</h2>
+
+        <div class="controls-grid">
+            <!-- Цена на автомобила -->
+            <div class="control-group">
+                <label for="slider-initial" data-i18n="carPrice">Цена на автомобила</label>
+                <div class="slider-row">
+                    <input type="range" id="slider-initial" min="1000" max="50000" step="100" value="8680">
+                    <div class="input-badge">
+                        <span class="currency-symbol">€</span>
+                        <input type="number" id="num-initial" value="8680" min="0" step="10">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Месечна вноска -->
+            <div class="control-group">
+                <label for="slider-monthly" data-i18n="monthlyPayment">Месечна вноска</label>
+                <div class="slider-row">
+                    <input type="range" id="slider-monthly" min="50" max="1500" step="10" value="170">
+                    <div class="input-badge">
+                        <span class="currency-symbol">€</span>
+                        <input type="number" id="num-monthly" value="170" min="1" step="5">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Годишна лихва -->
+            <div class="control-group">
+                <label for="slider-rate" data-i18n="annualRatePercent">Годишна лихва (%)</label>
+                <div class="slider-row">
+                    <input type="range" id="slider-rate" min="0" max="25" step="0.5" value="6">
+                    <div class="input-badge">
+                        <input type="number" id="num-rate" value="6" min="0" max="100" step="0.1">
+                        <span>%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Времеви хоризонт -->
+            <div class="control-group">
+                <label for="slider-years" data-i18n="timeHorizon">Времеви хоризонт (години)</label>
+                <div class="slider-row">
+                    <input type="range" id="slider-years" min="1" max="15" step="1" value="5">
+                    <div class="input-badge">
+                        <input type="number" id="num-years" value="5" min="1" max="30" step="1">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-note" id="footer-note"></div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
