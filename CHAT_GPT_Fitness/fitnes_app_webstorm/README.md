@@ -1,6 +1,6 @@
 # FITMODE — Train According to Your Goal
 
-A modern, interactive fitness web application built with HTML5, CSS3, and JavaScript. FITMODE allows users to choose from four core training objectives and provides a detailed, structured workout plan tailored to their specific goal, complete with exercises, sets, reps, rest intervals, and expert tips[cite: 1].
+A modern, interactive fitness web application built with HTML5, CSS3, and JavaScript. FITMODE allows users to choose from four core training objectives and provides a detailed, structured workout plan tailored to their specific goal, complete with exercises, sets, reps, rest intervals, and expert tips.
 
 ---
 
@@ -17,7 +17,7 @@ A modern, interactive fitness web application built with HTML5, CSS3, and JavaSc
 
 The project is structured as a lightweight, single-file web application for maximum portability:
 
-* `index.html` — Contains the entire application, including semantic HTML structure, CSS custom styling, and interactive JavaScript logic[cite: 1].
+* `index.html` — Contains the entire application, including semantic HTML structure, CSS custom styling, and interactive JavaScript logic.
 
 ---
 
@@ -26,7 +26,7 @@ The project is structured as a lightweight, single-file web application for maxi
 To run this project locally, no complex setup or package manager is required:
 
 1. **Clone or download** the repository.
-2. Open `index.html` directly in any modern web browser (Chrome, Firefox, Safari, Edge)[cite: 1].
+2. Open `index.html` directly in any modern web browser (Chrome, Firefox, Safari, Edge).
 3. Alternatively, open the folder in an IDE like **WebStorm** or **VS Code** and use a live server extension.
 
 ---
@@ -35,7 +35,7 @@ To run this project locally, no complex setup or package manager is required:
 
 * **HTML5** — Semantic structure
 * **CSS3** — Custom properties (`:root`), Flexbox, CSS Grid, and responsive media queries
-* **JavaScript (ES6+)** — State management, DOM manipulation, and dynamic plan rendering[cite: 1].
+* **JavaScript (ES6+)** — State management, DOM manipulation, and dynamic plan rendering.
 
 ---
 
