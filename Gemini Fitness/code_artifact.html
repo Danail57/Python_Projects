@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="bg" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPro BG | Интерактивен Фитнес Треньор</title>
+    <!-- Зареждане на Tailwind CSS за модерен, адаптивен дизайн -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Зареждане на Google Font 'Inter' с поддръжка на кирилица -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Зареждане на Lucide Icons за чисти спортни икони -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Персонализирани стилове за скролбар и плавни анимации */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .goal-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .goal-card:hover {
+            transform: translateY(-4px);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .timer-active-glow {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.25);
+        }
+        .timer-finished-flash {
+            animation: flashRed 0.6s ease-in-out 4;
+        }
+        @keyframes flashRed {
+            0%, 100% { background-color: rgba(15, 23, 42, 0.9); border-color: #ef4444; }
+            50% { background-color: rgba(239, 68, 68, 0.3); border-color: #f87171; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+    <!-- Горна навигационна лента -->
+    <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="dumbbell" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl tracking-tight text-white">FIT<span class="text-emerald-400">PRO</span></span>
+                    <span class="hidden sm:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">WebStorm Edition</span>
+                </div>
+            </div>
+
+            <!-- Бърз индикатор за статус в хедъра -->
+            <div class="flex items-center gap-4">
+                <div id="header-goal-badge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Активна цел: <strong id="header-goal-name" class="text-white">За Тонус</strong></span>
+                </div>
+                <button onclick="resetCurrentWorkout()" title="Нулирай прогреса на тренировката" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors flex items-center gap-2 text-xs font-medium">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Нулирай</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основно съдържание -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Секция 1: Избор на тренировъчна цел (4 основни опции) -->
+        <section aria-labelledby="goal-selection-heading">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-2">
+                <div>
+                    <h1 id="goal-selection-heading" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Избери своята цел</h1>
+                    <p class="text-slate-400 text-sm mt-1">Програмата, сериите и времето за почивка се адаптират автоматично според избора ти.</p>
+                </div>
+            </div>
+
+            <!-- Грид с 4 карти за избор -->
+            <div id="goals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Картите се генерират динамично чрез JavaScript за лесна поддръжка -->
+            </div>
+        </section>
+
+        <!-- Секция 2: Работна зона (Прогрес + Упражнения вляво, Интерактивен Таймер вдясно) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Лява колона (8/12): Прогрес бар и списък с упражнения -->
+            <div class="lg:col-span-8 space-y-6">
+                
+                <!-- Панел с обобщение на целта и Progress Bar -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <span id="active-goal-tag" class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                    Тонус
+                                </span>
+                                <span id="active-goal-meta" class="text-xs font-medium text-slate-400">
+                                    3-4 серии • 12-15 повторения • 45 сек почивка
+                                </span>
+                            </div>
+                            <h2 id="workout-title" class="text-xl sm:text-2xl font-bold text-white mt-2">
+                                Цялостно тяло за тонус и релеф
+                            </h2>
+                        </div>
+                        <div class="text-left sm:text-right shrink-0">
+                            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block">Завършен прогрес</span>
+                            <span id="progress-percentage" class="text-2xl sm:text-3xl font-black text-emerald-400">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Прогрес бар -->
+                    <div class="w-full bg-slate-950 rounded-full h-3.5 p-0.5 border border-slate-800 overflow-hidden">
+                        <div id="progress-bar-fill" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 text-xs text-slate-400">
+                        <span id="completed-sets-text">0 от 0 серии завършени</span>
+                        <span id="workout-est-time" class="flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5"></i> ~45 мин
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Контейнер за упражненията -->
+                <div id="exercises-container" class="space-y-4">
+                    <!-- Упражненията се рендират тук -->
+                </div>
+
+                <!-- Съобщение при 100% завършена тренировка -->
+                <div id="workout-complete-banner" class="hidden bg-gradient-to-r from-emerald-900/40 via-teal-900/40 to-slate-900 border border-emerald-500/40 rounded-2xl p-6 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/30">
+                        <i data-lucide="trophy" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">Тренировката е завършена успешно!</h3>
+                    <p class="text-sm text-slate-300 max-w-md mx-auto">Отлична работа! Всички серии за днес са изпълнени. Не забравяй да се хидратираш и да разтегнеш.</p>
+                    <button onclick="resetCurrentWorkout()" class="mt-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-colors">
+                        Започни нова тренировка
+                    </button>
+                </div>
+            </div>
+
+            <!-- Дясна колона (4/12): Интерактивен Таймер за почивка (Sticky на десктоп) -->
+            <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+                <div id="timer-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl transition-all duration-300">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="timer" class="w-5 h-5 text-emerald-400"></i>
+                            <h3 class="font-bold text-white text-base">Таймер за почивка</h3>
+                        </div>
+                        <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 transition-colors" title="Включи/Изключи звук">
+                            <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Дисплей на времето -->
+                    <div class="relative bg-slate-950 border border-slate-800/90 rounded-2xl py-8 px-4 text-center mb-5 overflow-hidden">
+                        <!-- Прогрес линия най-долу на дисплея -->
+                        <div id="timer-progress-line" class="absolute bottom-0 left-0 h-1 bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+                        
+                        <span id="timer-status-label" class="text-xs font-semibold uppercase tracking-widest text-slate-500 block mb-1">Готовност</span>
+                        <div id="timer-display" class="text-5xl sm:text-6xl font-black tracking-tight text-white tabular-nums">
+                            00:45
+                        </div>
+                        <p id="timer-recommended-hint" class="text-xs text-slate-400 mt-2">
+                            Препоръчителна почивка за целта: <strong class="text-slate-200">45 сек</strong>
+                        </p>
+                    </div>
+
+                    <!-- Основни контролни бутони (Старт / Пауза / Нулиране) -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-5">
+                        <button id="timer-start-btn" onclick="startTimer()" class="col-span-2 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span id="timer-start-text">Старт</span>
+                        </button>
+                        <button onclick="resetTimer()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 transition-all border border-slate-700">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Нула</span>
+                        </button>
+                    </div>
+
+                    <!-- Бързи бутони за избор на секунди -->
+                    <div>
+                        <span class="text-xs font-medium text-slate-400 block mb-2">Бърз избор на интервал:</span>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button onclick="setTimerPreset(30)" class="py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700/70 transition-colors">30с</button>
+                            <button onclick="setTimerPreset(45)" class="py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700/70 transition-colors">45с</button>
+                            <button onclick="setTimerPreset(90)" class="py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700/70 transition-colors">1:30</button>
+                            <button onclick="setTimerPreset(180)" class="py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700/70 transition-colors">3:00</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Карта със съвет за текущата цел -->
+                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2 rounded-lg bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Съвет от треньора</h4>
+                            <p id="goal-pro-tip" class="text-xs text-slate-400 leading-relaxed mt-1">
+                                Поддържай умерено темпо и кратки почивки, за да държиш пулса висок и да стимулираш изгарянето на мазнини.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Изскачащо системно известие (Toast) вместо alert() -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-emerald-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            </div>
+            <div>
+                <p id="toast-title" class="text-sm font-bold">Времето за почивка изтече!</p>
+                <p id="toast-subtitle" class="text-xs text-slate-400">Готов си за следващата серия.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript логика на приложението -->
+    <script>
+        /**
+         * 1. БАЗА ДАННИ С ТРЕНИРОВЪЧНИ ПРОГРАМИ
+         * Съдържа 4-те основни цели с детайлни параметри, упражнения, серии, повторения и съвети.
+         */
+        const WORKOUT_PROGRAMS = {
+            toning: {
+                id: 'toning',
+                title: 'За Тонус',
+                subtitle: 'Стягане и релеф',
+                icon: 'sparkles',
+                accentColor: 'emerald',
+                badgeBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+                ringColor: 'border-emerald-500 shadow-emerald-500/15',
+                summary: '3-4 серии • 12-15 повторения • 45 сек почивка',
+                workoutName: 'Цялостно тяло за тонус и мускулен релеф',
+                defaultRestSeconds: 45,
+                estimatedTime: '40-45 мин',
+                proTip: 'Фокусирай се върху контролираното спускане на тежестта (2-3 секунди) и стягане на мускула в горна точка. Кратките почивки поддържат висок метаболитен разход.',
+                exercises: [
+                    {
+                        id: 'ton-1',
+                        name: 'Клек с дъмбел пред гърди (Goblet Squat)',
+                        muscleGroup: 'Бедра и седалище',
+                        sets: 4,
+                        reps: '15 повторения',
+                        rest: 45,
+                        tip: 'Дръж гърба изправен, гърдите напред и спускай таза под нивото на коленете.'
+                    },
+                    {
+                        id: 'ton-2',
+                        name: 'Лицеви опори (или от колене)',
+                        muscleGroup: 'Гърди, рамене и трицепс',
+                        sets: 3,
+                        reps: '12-15 повторения',
+                        rest: 45,
+                        tip: 'Стегни корема и седалището, така че тялото да образува права линия.'
+                    },
+                    {
+                        id: 'ton-3',
+                        name: 'Гребане с дъмбели от наклон',
+                        muscleGroup: 'Гръб и задно рамо',
+                        sets: 4,
+                        reps: '12-15 повторения',
+                        rest: 45,
+                        tip: 'Издърпвай лактите назад към таза и събирай лопатките в горна позиция.'
+                    },
+                    {
+                        id: 'ton-4',
+                        name: 'Напади назад с дъмбели',
+                        muscleGroup: 'Крака и баланс',
+                        sets: 3,
+                        reps: '12 на крак',
+                        rest: 45,
+                        tip: 'Пренасяй тежестта върху петата на предния крак при изправяне.'
+                    },
+                    {
+                        id: 'ton-5',
+                        name: 'Планк с докосване на рамо',
+                        muscleGroup: 'Коремна преса и кор',
+                        sets: 3,
+                        reps: '20 докосвания',
+                        rest: 30,
+                        tip: 'Старай се тазът да не се клати настрани при смяната на ръцете.'
+                    }
+                ]
+            },
+            endurance: {
+                id: 'endurance',
+                title: 'За Издръжливост',
+                subtitle: 'Кардио и кондиция',
+                icon: 'flame',
+                accentColor: 'amber',
+                badgeBg: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                ringColor: 'border-amber-500 shadow-amber-500/15',
+                summary: '3-4 серии • 18-25 повторения • 30 сек почивка',
+                workoutName: 'Високоинтензивна кондиционна тренировка',
+                defaultRestSeconds: 30,
+                estimatedTime: '35-40 мин',
+                proTip: 'Дишай ритмично при всяко повторение и не спирай напълно по време на 30-секундната почивка – раздвижи се леко на място.',
+                exercises: [
+                    {
+                        id: 'end-1',
+                        name: 'Суинг с пудовка (Kettlebell Swing)',
+                        muscleGroup: 'Цяло тяло и задна верига',
+                        sets: 4,
+                        reps: '20 повторения',
+                        rest: 30,
+                        tip: 'Движението идва от експлозивното избутване на таза, а не от ръцете.'
+                    },
+                    {
+                        id: 'end-2',
+                        name: 'Бърпита без лицева опора (Burpees)',
+                        muscleGroup: 'Кардио и експлозивност',
+                        sets: 3,
+                        reps: '15 повторения',
+                        rest: 30,
+                        tip: 'Поддържай постоянно, умерено темпо, за да не се изтощиш в първата серия.'
+                    },
+                    {
+                        id: 'end-3',
+                        name: 'Тръстери с леки дъмбели (Thrusters)',
+                        muscleGroup: 'Крака и рамене',
+                        sets: 4,
+                        reps: '18 повторения',
+                        rest: 30,
+                        tip: 'Използвай инерцията от изправянето от клек, за да избуташ дъмбелите над глава.'
+                    },
+                    {
+                        id: 'end-4',
+                        name: 'Планински катерач (Mountain Climbers)',
+                        muscleGroup: 'Корем и сърдечно-съдова система',
+                        sets: 4,
+                        reps: '40 секунди',
+                        rest: 30,
+                        tip: 'Дръж раменете точно над дланите и изтегляй коленете бързо към гърдите.'
+                    },
+                    {
+                        id: 'end-5',
+                        name: 'Скокове на въже или Джъмпинг Джакс',
+                        muscleGroup: 'Аеробна издръжливост',
+                        sets: 3,
+                        reps: '60 секунди',
+                        rest: 30,
+                        tip: 'Приземявай се меко на предната част на стъпалата.'
+                    }
+                ]
+            },
+            strength: {
+                id: 'strength',
+                title: 'За Сила',
+                subtitle: 'Максимална мощ',
+                icon: 'zap',
+                accentColor: 'rose',
+                badgeBg: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+                ringColor: 'border-rose-500 shadow-rose-500/15',
+                summary: '4-5 серии • 3-6 повторения • 180 сек почивка',
+                workoutName: 'Базова силова тренировка с тежки тежести',
+                defaultRestSeconds: 180,
+                estimatedTime: '60-70 мин',
+                proTip: 'Почивката от 3 минути е критична за възстановяване на АТФ (енергията) в мускулите. Загрей добре преди работните серии!',
+                exercises: [
+                    {
+                        id: 'str-1',
+                        name: 'Клек с щанга на гръб (Barbell Back Squat)',
+                        muscleGroup: 'Крака и кор (Базово)',
+                        sets: 5,
+                        reps: '5 повторения (80-85% 1RM)',
+                        rest: 180,
+                        tip: 'Поеми дълбоко въздух в корема преди спускане и издишай след преминаване на най-трудната точка.'
+                    },
+                    {
+                        id: 'str-2',
+                        name: 'Изтласкване на щанга от лег (Bench Press)',
+                        muscleGroup: 'Гърди, рамене и трицепс',
+                        sets: 5,
+                        reps: '5 повторения',
+                        rest: 180,
+                        tip: 'Стегни лопатките към пейката и дръж лактите под ъгъл около 45 градуса спрямо тялото.'
+                    },
+                    {
+                        id: 'str-3',
+                        name: 'Класическа мъртва тяга (Deadlift)',
+                        muscleGroup: 'Цяла задна верига и гръб',
+                        sets: 4,
+                        reps: '4 повторения',
+                        rest: 180,
+                        tip: 'Дръж лоста плътно до пищялите и вдигай чрез натиск с краката в пода, без да извиваш кръста.'
+                    },
+                    {
+                        id: 'str-4',
+                        name: 'Военна преса с щанга от стоеж',
+                        muscleGroup: 'Рамене и стабилност',
+                        sets: 4,
+                        reps: '5-6 повторения',
+                        rest: 150,
+                        tip: 'Стегни седалището и корема, за да предотвратиш излишно извиване в кръста.'
+                    }
+                ]
+            },
+            hypertrophy: {
+                id: 'hypertrophy',
+                title: 'За Мускулна Маса',
+                subtitle: 'Хипертрофия и обем',
+                icon: 'biceps-flexed',
+                accentColor: 'violet',
+                badgeBg: 'bg-violet-500/15 text-violet-400 border-violet-500/30',
+                ringColor: 'border-violet-500 shadow-violet-500/15',
+                summary: '4 серии • 8-12 повторения • 90 сек почивка',
+                workoutName: 'Хипертрофия – максимален мускулен растеж',
+                defaultRestSeconds: 90,
+                estimatedTime: '50-60 мин',
+                proTip: 'Стреми се към прогресивно натоварване и добър "mind-muscle connection" (връзка мозък-мускул). Последните 2 повторения трябва да са трудни.',
+                exercises: [
+                    {
+                        id: 'hyp-1',
+                        name: 'Избутване на дъмбели от полулег (30°)',
+                        muscleGroup: 'Горна част на гърдите',
+                        sets: 4,
+                        reps: '8-12 повторения',
+                        rest: 90,
+                        tip: 'Разтегни гърдите добре в долна позиция и събери дъмбелите контролирано горе.'
+                    },
+                    {
+                        id: 'hyp-2',
+                        name: 'Придърпване на горен скрипец широк хват',
+                        muscleGroup: 'Широк гръбен мускул',
+                        sets: 4,
+                        reps: '10-12 повторения',
+                        rest: 90,
+                        tip: 'Дърпай лоста към горната част на гърдите, като водиш движението с лактите.'
+                    },
+                    {
+                        id: 'hyp-3',
+                        name: 'Лег преса (Leg Press)',
+                        muscleGroup: 'Квадрицепси и седалище',
+                        sets: 4,
+                        reps: '10-12 повторения',
+                        rest: 90,
+                        tip: 'Не заключвай напълно коленете в горна точка, за да запазиш напрежението в мускула.'
+                    },
+                    {
+                        id: 'hyp-4',
+                        name: 'Разтваряне с дъмбели встрани (Lateral Raises)',
+                        muscleGroup: 'Средно рамо (за ширина)',
+                        sets: 4,
+                        reps: '12-15 повторения',
+                        rest: 60,
+                        tip: 'Повдигай ръцете до нивото на раменете с леко свити лакти, без да клатиш тялото.'
+                    },
+                    {
+                        id: 'hyp-5',
+                        name: 'Суперсерия: Бицепсово сгъване + Френско разгъване',
+                        muscleGroup: 'Бицепс и трицепс',
+                        sets: 3,
+                        reps: '10-12 повторения',
+                        rest: 90,
+                        tip: 'Изпълни двете упражнения едно след друго без почивка между тях.'
+                    }
+                ]
+            }
+        };
+
+        /**
+         * 2. СЪСТОЯНИЕ НА ПРИЛОЖЕНИЕТО (STATE)
+         */
+        let currentGoalId = 'toning';
+        // Съхранява завършените серии във формат { "ton-1-0": true, "ton-1-1": false ... }
+        let completedSetsState = {};
+
+        // Състояние на таймера
+        let timerTotalSeconds = 45;
+        let timerRemainingSeconds = 45;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let isSoundEnabled = true;
+        let audioCtx = null;
+
+        /**
+         * 3. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАРЕЖДАНЕ НА СТРАНИЦАТА
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderGoalCards();
+            selectGoal('toning');
+            lucide.createIcons();
+        });
+
+        /**
+         * Рендира 4-те карти за избор на тренировъчна цел
+         */
+        function renderGoalCards() {
+            const container = document.getElementById('goals-grid');
+            container.innerHTML = '';
+
+            Object.values(WORKOUT_PROGRAMS).forEach(goal => {
+                const isSelected = goal.id === currentGoalId;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => selectGoal(goal.id);
+                card.id = `goal-card-${goal.id}`;
+                
+                card.className = `goal-card text-left p-5 rounded-2xl border transition-all relative overflow-hidden flex flex-col justify-between ${
+                    isSelected 
+                    ? `bg-slate-900 ${goal.ringColor} border-2 shadow-xl` 
+                    : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center ${goal.badgeBg} border">
+                                <i data-lucide="${goal.icon}" class="w-5 h-5"></i>
+                            </div>
+                            ${isSelected ? `<span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-slate-950">Избрано</span>` : ''}
+                        </div>
+                        <h3 class="text-lg font-extrabold text-white">${goal.title}</h3>
+                        <p class="text-xs font-medium text-slate-400 mt-0.5">${goal.subtitle}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800/80">
+                        <p class="text-[11px] text-slate-300 font-medium leading-snug">${goal.summary}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        /**
+         * Избира тренировъчна цел и обновява целия интерфейс
+         */
+        function selectGoal(goalId) {
+            currentGoalId = goalId;
+            const program = WORKOUT_PROGRAMS[goalId];
+
+            // Обновяване на визуалното състояние на 4-те карти
+            renderGoalCards();
+
+            // Обновяване на заглавията и мета-информацията
+            document.getElementById('header-goal-name').textContent = program.title;
+            const tagEl = document.getElementById('active-goal-tag');
+            tagEl.textContent = program.title;
+            tagEl.className = `px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider border ${program.badgeBg}`;
+
+            document.getElementById('active-goal-meta').textContent = program.summary;
+            document.getElementById('workout-title').textContent = program.workoutName;
+            document.getElementById('workout-est-time').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5"></i> ${program.estimatedTime}`;
+            document.getElementById('goal-pro-tip').textContent = program.proTip;
+
+            // Настройване на таймера към препоръчителната почивка за тази цел
+            setTimerPreset(program.defaultRestSeconds, false);
+            document.getElementById('timer-recommended-hint').innerHTML = 
+                `Препоръчителна почивка за целта: <strong class="text-slate-200">${formatSecondsHuman(program.defaultRestSeconds)}</strong>`;
+
+            // Рендиране на упражненията и изчисляване на прогреса
+            renderExercises();
+            updateProgress();
+            lucide.createIcons();
+        }
+
+        /**
+         * Рендира списъка с упражнения и интерактивните чекбоксове за всяка серия
+         */
+        function renderExercises() {
+            const container = document.getElementById('exercises-container');
+            const program = WORKOUT_PROGRAMS[currentGoalId];
+            container.innerHTML = '';
+
+            program.exercises.forEach((ex, exIndex) => {
+                // Проверка дали всички серии за това упражнение са завършени
+                let completedInEx = 0;
+                for (let s = 0; s < ex.sets; s++) {
+                    if (completedSetsState[`${ex.id}-${s}`]) completedInEx++;
+                }
+                const isExerciseDone = completedInEx === ex.sets;
+
+                const exCard = document.createElement('div');
+                exCard.className = `rounded-2xl border p-5 transition-all duration-300 ${
+                    isExerciseDone 
+                    ? 'bg-slate-900/40 border-emerald-500/30 opacity-85' 
+                    : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                }`;
+
+                // Генериране на бутони/чекбоксове за всяка отделна серия
+                let setsCheckboxesHTML = '';
+                for (let s = 0; s < ex.sets; s++) {
+                    const setKey = `${ex.id}-${s}`;
+                    const isChecked = !!completedSetsState[setKey];
+                    setsCheckboxesHTML += `
+                        <label class="cursor-pointer select-none flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all ${
+                            isChecked 
+                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm' 
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        }">
+                            <input type="checkbox" class="sr-only" ${isChecked ? 'checked' : ''} onchange="toggleSet('${ex.id}', ${s}, ${ex.rest})">
+                            <span class="w-4 h-4 rounded flex items-center justify-center border ${
+                                isChecked ? 'bg-emerald-500 border-emerald-500 text-slate-950' : 'border-slate-600'
+                            }">
+                                ${isChecked ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                            </span>
+                            <span>Серия ${s + 1}</span>
+                        </label>
+                    `;
+                }
+
+                exCard.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-extrabold text-sm flex items-center justify-center shrink-0 mt-0.5 border border-slate-700">
+                                ${exIndex + 1}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-base sm:text-lg font-bold ${isExerciseDone ? 'line-through text-slate-400' : 'text-white'}">
+                                        ${ex.name}
+                                    </h3>
+                                    ${isExerciseDone ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Готово</span>' : ''}
+                                </div>
+                                <span class="text-xs font-medium text-slate-400">${ex.muscleGroup}</span>
+                            </div>
+                        </div>
+
+                        <!-- Параметри: Серии, Повторения, Почивка -->
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+                                ${ex.sets} серии × ${ex.reps}
+                            </span>
+                            <button type="button" onclick="setTimerPreset(${ex.rest}, true)" title="Стартирай таймер за това упражнение" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 hover:border-emerald-500/40 border border-slate-700 text-slate-300 flex items-center gap-1 transition-colors">
+                                <i data-lucide="timer" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                ${ex.rest}с почивка
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Съвет за техника -->
+                    <p class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/70 rounded-xl p-3 mb-4 flex items-start gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-slate-500 shrink-0 mt-0.5"></i>
+                        <span>${ex.tip}</span>
+                    </p>
+
+                    <!-- Чекбоксове за отмятане на сериите -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${setsCheckboxesHTML}
+                    </div>
+                `;
+
+                container.appendChild(exCard);
+            });
+
+            lucide.createIcons();
+        }
+
+        /**
+         * Отмята или премахва отметка от конкретна серия
+         */
+        function toggleSet(exerciseId, setIndex, recommendedRest) {
+            const key = `${exerciseId}-${setIndex}`;
+            const isNowChecked = !completedSetsState[key];
+            completedSetsState[key] = isNowChecked;
+
+            // Ако потребителят току-що е завършил серия, автоматично подготвяме и пускаме таймера за почивка
+            if (isNowChecked) {
+                setTimerPreset(recommendedRest, true);
+            }
+
+            renderExercises();
+            updateProgress();
+        }
+
+        /**
+         * Изчислява и обновява Progress Bar-а за текущата тренировка
+         */
+        function updateProgress() {
+            const program = WORKOUT_PROGRAMS[currentGoalId];
+            let totalSets = 0;
+            let completedSets = 0;
+
+            program.exercises.forEach(ex => {
+                totalSets += ex.sets;
+                for (let s = 0; s < ex.sets; s++) {
+                    if (completedSetsState[`${ex.id}-${s}`]) {
+                        completedSets++;
+                    }
+                }
+            });
+
+            const percentage = totalSets === 0 ? 0 : Math.round((completedSets / totalSets) * 100);
+
+            document.getElementById('progress-percentage').textContent = `${percentage}%`;
+            document.getElementById('progress-bar-fill').style.width = `${percentage}%`;
+            document.getElementById('completed-sets-text').textContent = `${completedSets} от ${totalSets} серии завършени`;
+
+            const banner = document.getElementById('workout-complete-banner');
+            if (percentage === 100 && totalSets > 0) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        /**
+         * Нулира прогреса за текущата тренировка
+         */
+        function resetCurrentWorkout() {
+            const program = WORKOUT_PROGRAMS[currentGoalId];
+            program.exercises.forEach(ex => {
+                for (let s = 0; s < ex.sets; s++) {
+                    delete completedSetsState[`${ex.id}-${s}`];
+                }
+            });
+            resetTimer();
+            renderExercises();
+            updateProgress();
+            showToast('Прогресът е нулиран', 'Всички серии са готови за нов старт.');
+        }
+
+        /**
+         * 4. ЛОГИКА НА ИНТЕРАКТИВНИЯ ТАЙМЕР ЗА ПОЧИВКА
+         */
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function formatSecondsHuman(seconds) {
+            if (seconds < 60) return `${seconds} сек`;
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return secs === 0 ? `${mins} мин` : `${mins} мин ${secs} сек`;
+        }
+
+        function updateTimerUI() {
+            document.getElementById('timer-display').textContent = formatTime(timerRemainingSeconds);
+            const percent = timerTotalSeconds > 0 ? (timerRemainingSeconds / timerTotalSeconds) * 100 : 0;
+            document.getElementById('timer-progress-line').style.width = `${percent}%`;
+
+            const startBtnText = document.getElementById('timer-start-text');
+            const statusLabel = document.getElementById('timer-status-label');
+            const timerCard = document.getElementById('timer-card');
+
+            if (isTimerRunning) {
+                startBtnText.textContent = 'Пауза';
+                statusLabel.textContent = 'Почивка в ход...';
+                statusLabel.className = 'text-xs font-bold uppercase tracking-widest text-emerald-400 block mb-1';
+                timerCard.classList.add('timer-active-glow', 'border-emerald-500/40');
+            } else {
+                startBtnText.textContent = timerRemainingSeconds < timerTotalSeconds && timerRemainingSeconds > 0 ? 'Продължи' : 'Старт';
+                statusLabel.textContent = timerRemainingSeconds === 0 ? 'Времето изтече!' : 'Готовност';
+                statusLabel.className = 'text-xs font-semibold uppercase tracking-widest text-slate-500 block mb-1';
+                timerCard.classList.remove('timer-active-glow', 'border-emerald-500/40');
+            }
+        }
+
+        function setTimerPreset(seconds, autoStart = false) {
+            pauseTimer();
+            timerTotalSeconds = seconds;
+            timerRemainingSeconds = seconds;
+            document.getElementById('timer-card').classList.remove('timer-finished-flash');
+            updateTimerUI();
+
+            if (autoStart) {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            // Инициализираме AudioContext при първо потребителско взаимодействие
+            initAudio();
+
+            if (isTimerRunning) {
+                pauseTimer();
+                return;
+            }
+
+            if (timerRemainingSeconds <= 0) {
+                timerRemainingSeconds = timerTotalSeconds;
+            }
+
+            isTimerRunning = true;
+            document.getElementById('timer-card').classList.remove('timer-finished-flash');
+            updateTimerUI();
+
+            timerInterval = setInterval(() => {
+                if (timerRemainingSeconds > 0) {
+                    timerRemainingSeconds--;
+                    updateTimerUI();
+
+                    // Лек звуков тик в последните 3 секунди
+                    if (timerRemainingSeconds > 0 && timerRemainingSeconds <= 3) {
+                        playBeep(520, 0.08);
+                    }
+                } else {
+                    handleTimerComplete();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerRemainingSeconds = timerTotalSeconds;
+            document.getElementById('timer-card').classList.remove('timer-finished-flash');
+            updateTimerUI();
+        }
+
+        function handleTimerComplete() {
+            pauseTimer();
+            updateTimerUI();
+
+            // Визуален сигнал
+            const timerCard = document.getElementById('timer-card');
+            timerCard.classList.add('timer-finished-flash');
+            showToast('Времето за почивка изтече!', 'Време е за следващата серия.');
+
+            // Звуков сигнал (двоен спортен бийп)
+            playBeep(880, 0.18);
+            setTimeout(() => playBeep(1046.5, 0.3), 220);
+        }
+
+        /**
+         * 5. ЗВУКОВ СИНТЕЗАТОР (Web Audio API - без външни mp3 файлове)
+         */
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playBeep(frequency = 880, duration = 0.2) {
+            if (!isSoundEnabled) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Игнорираме грешки, ако браузърът блокира аудиото
+            }
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (isSoundEnabled) {
+                btn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i>`;
+                btn.classList.replace('text-slate-500', 'text-emerald-400');
+                playBeep(660, 0.1);
+            } else {
+                btn.innerHTML = `<i data-lucide="volume-x" class="w-4 h-4"></i>`;
+                btn.classList.replace('text-emerald-400', 'text-slate-500');
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * Помощна функция за показване на известия (Toast)
+         */
+        let toastTimeout = null;
+        function showToast(title, subtitle) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-subtitle').textContent = subtitle;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            if (toastTimeout) clearTimeout(toastTimeout);
+
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
